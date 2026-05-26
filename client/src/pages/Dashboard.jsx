@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import toast from 'react-hot-toast';
+import socket from '../services/socket';
 
 const Dashboard = () => {
   const { user, logout, loading } = useAuth();
@@ -19,6 +20,25 @@ const Dashboard = () => {
     }
 
     let isMounted = true;
+
+    console.log('Dashboard route mounted');
+
+    const handleConnect = () => {
+      console.log(`Socket connected: ${socket.id}`);
+    };
+
+    const handleDisconnect = (reason) => {
+      console.log(`Socket disconnected: ${reason}`);
+    };
+
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+
+    if (!socket.connected) {
+      socket.connect();
+    } else {
+      handleConnect();
+    }
 
     const loadPosts = async () => {
       setIsLoading(true);
@@ -57,6 +77,13 @@ const Dashboard = () => {
 
     return () => {
       isMounted = false;
+
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+
+      if (socket.connected) {
+        socket.disconnect();
+      }
     };
   }, [currentPage, loading, navigate, user]);
 
